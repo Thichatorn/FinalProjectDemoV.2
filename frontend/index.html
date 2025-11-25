@@ -3,131 +3,93 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Mermaid Editor - Diagram Creator</title>
+  <title>Text-to-Flowchart - ระบบแปลงข้อความเป็นผังงาน</title>
   <link rel="stylesheet" href="style.css">
   <!-- Mermaid JS -->
   <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
   <script>
-    // ตั้งค่า Mermaid ให้เราควบคุมการเรนเดอร์เอง
+    // ตั้งค่า Mermaid ให้เราควบคุมการเรนเดอร์เอง (เส้นเป็นมุมฉาก/ตรง)
     mermaid.initialize({
       startOnLoad: false,
-      securityLevel: 'loose'
+      securityLevel: 'loose',
+      flowchart: {
+        // 'step' = มุมฉาก (orthogonal) ; ถ้าต้องการเส้นตรงเป๊ะ ใช้ 'linear'
+        curve: 'step',
+        useMaxWidth: true,
+        nodeSpacing: 50,
+        rankSpacing: 50
+      }
     });
+
+      // === เก็บ input และ mermaid ล่าสุด ===
+      let lastInputText = "";
+      let lastMermaidCode = "";
+
   </script>
 </head>
 <body>
   <div class="container">
     <div class="header">
-      <div class="logo">Mermaid Editor</div>
+      <div class="logo">Text to Flowchart</div>
       <div class="toolbar">
         <button class="btn primary" onclick="generateDiagram()">
-          <span>🔄</span> สร้างไดอะแกรม
+          <span>🔄</span> สร้างผังงาน
         </button>
-        <div class="examples-dropdown">
-          <button class="btn" onclick="toggleExamples()">
-            <span>📋</span> ตัวอย่าง
-          </button>
-          <div class="examples-content" id="examplesContent">
-            <div class="example-item" onclick="loadExample('sequence')">
-              <div class="example-title">Sequence Diagram</div>
-              <div class="example-desc">ไดอะแกรมลำดับการทำงาน</div>
-            </div>
-            <div class="example-item" onclick="loadExample('class')">
-              <div class="example-title">Class Diagram</div>
-              <div class="example-desc">ไดอะแกรมคลาส</div>
-            </div>
-            <div class="example-item" onclick="loadExample('flowchart')">
-              <div class="example-title">Flowchart</div>
-              <div class="example-desc">ไดอะแกรมโฟลว์</div>
-            </div>
-          </div>
-        </div>
+
         <button class="btn" onclick="clearEditor()">
-          <span>🗑️</span> ล้าง
+          <span>🗑️</span> ล้างข้อความ
         </button>
+
+        <button class="btn download-btn" onclick="downloadFlowchart()">
+          <span>💾</span> บันทึกผังงาน (Flowchart)
+         </button>
       </div>
     </div>
 
     <div class="main-content">
       <div class="editor-panel">
         <div class="panel-header">
-          <span>📝 Mermaid Code</span>
-          <span id="lineCount">1 บรรทัด</span>
+          <span>📝 ข้อความ</span>
+          <span id="lineCount">0 ตัวอักษร</span>
         </div>
         <textarea 
           class="editor" 
           id="umlEditor"
-          placeholder="graph TD
-A[Start] --> B{Decision}
-B -- Yes --> C[Do something]
-B -- No --> D[Do something else]
-C --> E[End]
-D --> E"
+          placeholder="พิมพ์หรือวางข้อความบรรยายขั้นตอนที่นี่ เช่น ขั้นตอนการขอทำใบขับขี่ การลงทะเบียนเรียน การขอผ่อนผันทหาร ฯลฯ"
           spellcheck="false"
           oninput="updateLineCount()"
-        >sequenceDiagram
-    participant Alice
-    participant Bob
-    Alice->>Bob: สวัสดี Bob!
-    Bob-->>Alice: สวัสดี Alice!</textarea>
+        >การทำใบขับขี่เริ่มจากผู้สมัครเข้าเว็บไซต์ของกรมการขนส่งทางบกเพื่อสมัครลงทะเบียนออนไลน์และเลือกวันที่ต้องการเข้ารับการอบรมและทดสอบ เมื่อถึงวันนัด ผู้สมัครต้องเดินทางไปยังสำนักงานขนส่งพร้อมบัตรประชาชนและเอกสารที่เกี่ยวข้อง เจ้าหน้าที่ตรวจสอบเอกสารและคุณสมบัติ หากเอกสารไม่ครบให้กลับไปจัดเตรียมและจองคิวใหม่ หากครบถ้วนให้เข้ารับการอบรม เมื่ออบรมเสร็จให้ทดสอบข้อเขียน หากไม่ผ่านให้จองคิวสอบใหม่ หากผ่านให้เข้าสอบขับรถปฏิบัติ หากสอบปฏิบัติไม่ผ่านให้จองคิวสอบปฏิบัติใหม่ หากสอบปฏิบัติผ่านให้ชำระค่าธรรมเนียมและรอรับใบขับขี่</textarea>
+
       </div>
 
       <div class="preview-panel">
-        <div class="panel-header">
-          <span>👁️ ตัวอย่างไดอะแกรม</span>
-          <button class="btn" onclick="generateDiagram()" style="padding: 4px 8px; font-size: 12px;">
-            รีเฟรช
-          </button>
-        </div>
-        <div class="preview-content" id="previewContent">
-          <div class="help-text">
-            <h3>🎯 วิธีใช้ Mermaid Editor</h3>
-            <p>1. เขียนโค้ด Mermaid ในช่องด้านซ้าย</p>
-            <p>2. กดปุ่ม "สร้างไดอะแกรม" เพื่อดูผลลัพธ์</p>
-            <p>3. เลือกตัวอย่างจากเมนู "ตัวอย่าง" เพื่อเริ่มต้น</p>
-            <br>
-            <p><strong>เคล็ดลับ:</strong> กด Ctrl+Enter เพื่อสร้างไดอะแกรมแบบเร็ว</p>
-          </div>
+      <div class="panel-header">
+        <span>📊 ผังงาน</span>
+        <button class="btn" onclick="generateDiagram()" style="padding: 4px 8px; font-size: 12px;">
+          รีเฟรช
+        </button>
+      </div>
+      <div class="preview-content" id="previewContent">
+        <div class="help-text">
+          <h3>🎯 วิธีใช้ระบบแปลงข้อความเป็นผังงาน</h3>
+          <p>1. พิมพ์หรือวางข้อความบรรยายขั้นตอนทางด้านซ้าย</p>
+          <p>2. กดปุ่ม "สร้างผังงานจากข้อความ" เพื่อส่งไปประมวลผล</p>
+          <p>3. ผังงาน (Flowchart) ที่สร้างจากข้อความจะแสดงผลในส่วนนี้</p>
+          <br>
+          <p><strong>เคล็ดลับ:</strong> กด Ctrl+Enter เพื่อสั่งสร้างผังงานแบบเร็ว</p>
         </div>
       </div>
     </div>
 
+    </div>
+
     <div class="status-bar">
-      <div>Mermaid Editor - สร้างไดอะแกรมออนไลน์</div>
+      <div>Text-to-Flowchart - แปลงข้อความเป็นผังงานอัตโนมัติ</div>
       <div id="statusText">พร้อมใช้งาน</div>
     </div>
   </div>
 
   <script>
-    // ===== ตัวอย่างโค้ด =====
-    const examples = {
-      sequence: `sequenceDiagram
-    participant Alice
-    participant Bob
-    Alice->>Bob: สวัสดี Bob!
-    Bob-->>Alice: สวัสดี Alice!`,
-
-      class: `classDiagram
-    Animal <|-- Duck
-    Animal <|-- Fish
-    Animal <|-- Zebra
-    Animal : +int age
-    Animal : +String gender
-    Animal: +isMammal()
-    Animal: +mate()
-    class Duck{
-      +String beakColor
-      +swim()
-      +quack()
-    }`,
-
-      flowchart: `graph TD
-    A[Start] --> B{Decision}
-    B -- Yes --> C[Do something]
-    B -- No --> D[Do something else]
-    C --> E[End]
-    D --> E`
-    };
 
     // เริ่มต้น
     updateLineCount();
@@ -137,9 +99,10 @@ D --> E"
 
     function updateLineCount() {
       const editor = document.getElementById('umlEditor');
-      const lines = editor.value.split('\n').length;
-      document.getElementById('lineCount').textContent = `${lines} บรรทัด`;
+      const length = editor.value.length;
+      document.getElementById('lineCount').textContent = `${length} ตัวอักษร`;
     }
+
 
     function updateStatus(message) {
       document.getElementById('statusText').textContent = message;
@@ -147,42 +110,10 @@ D --> E"
 
     // แปลงลิสต์เลข 1.,2.,3. เป็นโฟลว์ชาร์ต Mermaid
     function listToMermaidFlowchart(text) {
-      const lines = text.split('\n').map(line => line.trim()).filter(line => line);
-      let mermaidCode = 'graph TD\n';
-      for (let i = 0; i < lines.length; i++) {
-        const label = lines[i].replace(/^\d+\.\s*/, '');
-        mermaidCode += `    step${i + 1}["${label}"]\n`;
-        if (i > 0) mermaidCode += `    step${i} --> step${i + 1}\n`;
-      }
-      return mermaidCode;
+      // เดิมอาจแยกบรรทัดและตรวจ /^\d+\./ — เปลี่ยนเป็นส่งข้อความดิบให้ backend
+      return text.trim();
     }
 
-    // === เรนเดอร์ไดอะแกรม (เวอร์ชันใหม่ ใช้ mermaid.render) ===
-    async function generateDiagram() {
-      let code = document.getElementById('umlEditor').value.trim();
-      if (!code) {
-        showError('กรุณาใส่โค้ด Mermaid หรือ list');
-        return;
-      }
-
-      // ถ้าเป็นลิสต์ 1., 2., 3. → แปลงเป็น Mermaid flowchart
-      if (/^\d+\.\s+/.test(code)) {
-        code = listToMermaidFlowchart(code);
-      }
-
-      showLoading();
-      updateStatus('กำลังสร้างไดอะแกรม...');
-
-      try {
-        const preview = document.getElementById('previewContent');
-        const id = 'mmd-' + Date.now(); // ป้องกันชนกับเรนเดอร์เก่า
-        const { svg } = await mermaid.render(id, code);
-        preview.innerHTML = svg;
-        updateStatus('สร้างไดอะแกรมสำเร็จ');
-      } catch (err) {
-        showError('Mermaid render ล้มเหลว: ' + err);
-      }
-    }
 
     function showLoading() {
       const preview = document.getElementById('previewContent');
@@ -200,41 +131,28 @@ D --> E"
         <div class="error">
           <h3>❌ เกิดข้อผิดพลาด</h3>
           <p>${message}</p>
-          <br>
-          <p><strong>เคล็ดลับ:</strong></p>
-          <p>• ตรวจสอบ syntax ของ Mermaid</p>
-          <p>• ลองใช้ตัวอย่างจากเมนู "ตัวอย่าง"</p>
+          // <br>
+          // <p><strong>เคล็ดลับ:</strong></p>
+          // <p>• ตรวจสอบ syntax ของ Mermaid</p>
+          // <p>• ลองใช้ตัวอย่างจากเมนู "ตัวอย่าง"</p>
         </div>
       `;
     }
 
-    function toggleExamples() {
-      const content = document.getElementById('examplesContent');
-      content.classList.toggle('show');
-    }
-
-    function loadExample(type) {
-      if (examples[type]) {
-        document.getElementById('umlEditor').value = examples[type];
-        updateLineCount();
-        toggleExamples();
-        generateDiagram();
-      }
-    }
-
     function clearEditor() {
-      if (confirm('คุณต้องการล้างโค้ดทั้งหมดหรือไม่?')) {
+      if (confirm('คุณต้องการล้างข้อความทั้งหมดหรือไม่?')) {
         document.getElementById('umlEditor').value = '';
         document.getElementById('previewContent').innerHTML = `
           <div class="help-text">
             <h3>📝 เริ่มต้นใหม่</h3>
-            <p>เขียนโค้ด Mermaid หรือเลือกตัวอย่างจากเมนู "ตัวอย่าง"</p>
+            <p>พิมพ์หรือวางข้อความบรรยายขั้นตอนทางด้านซ้าย แล้วกดปุ่ม "สร้างผังงานจากข้อความ"</p>
           </div>
         `;
         updateLineCount();
-        updateStatus('ล้างโค้ดแล้ว');
+        updateStatus('ล้างข้อความแล้ว');
       }
     }
+
 
     // คีย์ลัด Ctrl/Cmd + Enter
     document.addEventListener('keydown', function(e) {
@@ -244,20 +162,127 @@ D --> E"
       }
     });
 
-    // ปิดเมนูตัวอย่างเมื่อคลิกนอก
-    document.addEventListener('click', function(e) {
-      const dropdown = document.querySelector('.examples-dropdown');
-      if (!dropdown.contains(e.target)) {
-        document.getElementById('examplesContent').classList.remove('show');
-      }
-    });
-
     // Auto-resize (เผื่อคุณจะเรียกใช้ภายหลัง)
     function autoResize() {
       const editor = document.getElementById('umlEditor');
       editor.style.height = 'auto';
       editor.style.height = editor.scrollHeight + 'px';
     }
-  </script>
+  
+  // === LLM glue (added) ===
+  async function fetchMermaidViaLLM(text) {
+    const resp = await fetch('/api/flowchart', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw (data?.error || 'LLM convert failed');
+    return data.mermaid;
+  }
+
+  // Override the original generateDiagram to auto-call LLM for plain text
+  // ฟังก์ชันหลักสำหรับปุ่ม "รีเฟรช / สร้างผังงาน"
+  async function generateDiagram() {
+    const rawText = document.getElementById('umlEditor').value.trim();
+
+    if (!rawText) {
+      showError('กรุณาใส่ข้อความหรือโค้ด Mermaid');
+      return;
+    }
+
+    // ถ้า input เหมือนครั้งก่อน และมี mermaid เดิมแล้ว → ใช้ของเดิมเลย
+    if (rawText === lastInputText && lastMermaidCode) {
+      showLoading();
+      updateStatus('กำลังแสดงผังงานเดิมจากผลลัพธ์ครั้งก่อน...');
+
+      try {
+        const preview = document.getElementById('previewContent');
+        const id = 'mmd-' + Date.now();
+        const { svg } = await mermaid.render(id, lastMermaidCode);
+        preview.innerHTML = svg;
+        updateStatus('แสดงผังงานเดิมสำเร็จ');
+      } catch (err) {
+        showError('แสดงผังงานเดิมไม่สำเร็จ: ' + err);
+      }
+      return;
+    }
+
+    // ถ้าเป็นข้อความใหม่ → ค่อยเริ่มกระบวนการสร้างผังงานใหม่
+    let code = rawText;
+
+    const looksLikeMermaid = /^\s*(flowchart|graph|sequenceDiagram|classDiagram)\b/m.test(code);
+    const looksLikeList = /^\s*(?:\d+\.\s+|[-•]\s+)/m.test(code);
+
+    showLoading();
+    updateStatus('กำลังสร้างไดอะแกรม...');
+
+    try {
+      // 1) ถ้าเป็นลิสต์ (1., 2., - ...) → แปลงเป็น flowchart ด้วย listToMermaidFlowchart
+      if (!looksLikeMermaid && looksLikeList && typeof listToMermaidFlowchart === 'function') {
+        code = listToMermaidFlowchart(code);
+      }
+      // 2) ถ้ายังไม่ใช่ Mermaid และไม่ใช่ลิสต์ → ส่งให้ LLM แปลงเป็น Mermaid
+      else if (!looksLikeMermaid && typeof fetchMermaidViaLLM === 'function') {
+        code = await fetchMermaidViaLLM(code);
+      }
+      // 3) ถ้าเป็นโค้ด Mermaid อยู่แล้ว → ใช้ code เดิมเลย
+
+      // เก็บ input และ mermaid ล่าสุดไว้สำหรับใช้ซ้ำในครั้งถัดไป
+      lastInputText = rawText;
+      lastMermaidCode = code;
+
+      const preview = document.getElementById('previewContent');
+      const id = 'mmd-' + Date.now();
+      const { svg } = await mermaid.render(id, code);
+      preview.innerHTML = svg;
+      updateStatus('สร้างไดอะแกรมสำเร็จ');
+    } catch (err) {
+      showError('Mermaid render ล้มเหลวหรือ LLM แปลงไม่ได้: ' + err);
+    }
+  }
+
+
+  // เพิ่ม script สำหรับฟังก์ชันดาวน์โหลด
+  function downloadFlowchart() {
+    // หา SVG element
+    const svgElement = document.querySelector('.preview-content svg');
+    if (!svgElement) {
+        alert('ไม่พบ Flowchart ที่จะบันทึก');
+        return;
+    }
+
+    try {
+        // สร้าง SVG string
+        const svgData = new XMLSerializer().serializeToString(svgElement);
+        
+        // สร้าง Blob
+        const svgBlob = new Blob([svgData], {type: 'image/svg+xml;charset=utf-8'});
+        
+        // สร้าง URL object
+        const url = URL.createObjectURL(svgBlob);
+        
+        // สร้าง link สำหรับดาวน์โหลด
+        const downloadLink = document.createElement('a');
+        downloadLink.href = url;
+        downloadLink.download = 'flowchart.svg';
+        
+        // เพิ่ม link ลงใน document และคลิกโดยอัตโนมัติ
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        
+        // ลบ link และ URL object
+        document.body.removeChild(downloadLink);
+        URL.revokeObjectURL(url);
+
+    } catch (error) {
+        console.error('Error downloading flowchart:', error);
+        alert('เกิดข้อผิดพลาดในการบันทึกไฟล์: ' + error.message);
+    }
+}
+</script>
 </body>
 </html>
+
+
+

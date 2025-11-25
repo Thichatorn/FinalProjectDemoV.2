@@ -51,5 +51,39 @@ document.getElementById("generateBtn").addEventListener("click", () => {
     mermaid.init(undefined, output);
   }
 });
+/*
+  Updated helper used to call backend /api/flowchart.
+  If frontend/index.html already has inline logic, either include this file
+  or remove duplicate code there.
+*/
+
+export async function fetchMermaidFromServer(text) {
+  if (!text) throw new Error('Missing text');
+  const resp = await fetch('/api/flowchart', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json().catch(() => ({ error: resp.statusText }));
+    throw new Error(err.error || `Request failed: ${resp.status}`);
+  }
+
+  const data = await resp.json();
+  if (!data.mermaid) throw new Error('No mermaid returned');
+  return data.mermaid;
+}
+
+// Simple global helper for pages that expect window.generateFromText
+window.generateFromText = async function (text) {
+  try {
+    const mermaid = await fetchMermaidFromServer(text);
+    return mermaid;
+  } catch (e) {
+    console.error('Error fetching mermaid:', e);
+    throw e;
+  }
+};
 
 

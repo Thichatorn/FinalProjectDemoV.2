@@ -205,26 +205,48 @@ body {
 .preview-content {
     flex: 1;
     padding: 20px;
-    overflow: auto;
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: center;
-    background: #f8f9fa;
+    width: 100%;
+    height: calc(90vh - 200px); /* กำหนดความสูงคงที่ โดยหักส่วนของ header และ padding */
+    overflow-y: scroll; /* เพิ่มตัวเลื่อน */
+    overflow-x: hidden; /* ป้องกันการเลื่อนแนวนอน */
 }
 
 .diagram-container {
-    text-align: center;
-    max-width: 100%;
-    max-height: 100%;
+    width: 100%;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 10px;
 }
 
-.diagram-container img {
+.diagram-container svg {
+    width: 100% !important;
     max-width: 100%;
-    max-height: 100%;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    background: white;
+    height: auto !important;
+    object-fit: contain;
+    margin-top: 10px;
+}
+
+/* เพิ่ม style สำหรับ scrollbar ให้สวยงาม */
+.preview-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.preview-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+.preview-content::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+.preview-content::-webkit-scrollbar-thumb:hover {
+    background: #555;
 }
 
 .loading {
@@ -374,4 +396,16 @@ body {
     padding: 2px 6px;
     border-radius: 3px;
     font-family: monospace;
+}
+
+.download-btn {
+    background: #4CAF50 !important; /* สีเขียว */
+    color: white !important;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.download-btn:hover {
+    background: #45a049 !important;
 }
